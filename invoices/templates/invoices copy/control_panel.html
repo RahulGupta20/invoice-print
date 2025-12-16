@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Panel - {{ organization.name }}</title>
+    <style>
+        /* Compact control panel: reduced paddings, smaller fonts, tighter gaps */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: radial-gradient(circle at top, #e0f2fe 0, #eef2ff 30%, #e5e7eb 90%);
+            min-height: 100vh;
+            padding: 0.75rem; /* reduced */
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 8px;
+            padding: 0.75rem 1rem; /* reduced */
+            margin-bottom: 0.75rem;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        .header-left h1 {
+            color: #2d3748;
+            font-size: 1.15rem; /* smaller */
+            margin-bottom: 0.2rem;
+            font-weight: 700;
+        }
+
+        .header-left p {
+            color: #718096;
+            font-size: 0.8rem;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .quick-btn {
+            padding: 0.4rem 0.8rem;
+            border-radius: 5px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.12s;
+        }
+
+        .quick-btn-outline {
+            background: white;
+            color: #667eea;
+            border: 1px solid #667eea;
+        }
+
+        .quick-btn-outline:hover {
+            background: #f7fafc;
+            transform: translateY(-0.5px);
+        }
+
+        .success-message {
+            background: #48bb78;
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 1px 4px rgba(72, 187, 120, 0.2);
+            animation: slideDown 0.3s ease-out;
+            font-size: 0.85rem;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .compact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 8px;
+            padding: 0.9rem;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+            transition: box-shadow 0.12s;
+        }
+
+        .panel:hover {
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-title {
+            font-size: 0.9rem;
+            color: #2d3748;
+            margin-bottom: 0.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .section-description {
+            color: #718096;
+            font-size: 0.75rem;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .form-group {
+            margin-bottom: 0.9rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            display: block;
+            color: #4a5568;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        .form-group input[type="text"],
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.4rem 0.6rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            transition: all 0.12s;
+        }
+
+        .form-group input[type="text"]:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.08);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 50px;
+            font-family: inherit;
+        }
+
+        .toggle-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 0.6rem;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: background 0.12s;
+        }
+
+        .toggle-item:hover {
+            background: #f7fafc;
+        }
+
+        /* Custom Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            width: 36px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input[type="checkbox"] {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e0;
+            transition: 0.2s;
+            border-radius: 18px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: 0.2s;
+            border-radius: 50%;
+            box-shadow: 0 0 2px rgba(0,0,0,0.1);
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #667eea;
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(18px);
+        }
+
+        .toggle-label {
+            color: #4a5568;
+            font-size: 0.75rem;
+            cursor: pointer;
+            user-select: none;
+            line-height: 1.2;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .sticky-footer {
+            position: sticky;
+            bottom: 0;
+            background: white;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.08);
+            margin-top: 0.75rem;
+            z-index: 10;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.6rem;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.12s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 1px 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.25);
+        }
+
+        .btn-secondary {
+            background: #f7fafc;
+            color: #667eea;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-secondary:hover {
+            background: #edf2f7;
+            border-color: #cbd5e0;
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 0.5rem; }
+            .container { max-width: 100%; }
+            .compact-grid { grid-template-columns: 1fr; gap: 0.6rem; }
+            .two-column { grid-template-columns: 1fr; }
+            .toggle-grid { grid-template-columns: 1fr; }
+            .button-group { flex-direction: column; gap: 0.5rem; }
+            .btn { width: 100%; justify-content: center; }
+            .header { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+            .quick-actions { width: 100%; }
+            .quick-btn { flex: 1; }
+        }
+
+        .label-input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 0.75rem;
+        }
+
+        /* Preview modal helper classes */
+        .preview-btn { background: #667eea; color: white; border: none; }
+        .emoji-icon { font-size: 1.25rem; }
+        .toggle-item-mt { margin-top: 0.5rem; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            padding: 1.25rem;
+            overflow: auto;
+        }
+
+        .modal-content {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .modal-box {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 1rem;
+        }
+
+        .modal-title { color: #2d3748; font-size: 1.1rem; margin: 0; font-weight: 600; }
+
+        .modal-close-btn {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            color: #667eea;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.12s;
+        }
+
+        .modal-close-btn:hover { background: #edf2f7; border-color: #cbd5e0; }
+
+        .sample-invoice {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 2rem;
+            background: #fafafa;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 0.8rem;
+        }
+
+        .invoice-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 2px solid #667eea; padding-bottom: 1.25rem; }
+
+        .invoice-logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .org-name { color: #2d3748; font-weight: 600; font-size: 0.9rem; }
+        .org-addr { color: #718096; font-size: 0.75rem; margin-top: 0.25rem; }
+
+        .invoice-title-section { text-align: right; }
+        .invoice-title { color: #2d3748; font-size: 1.75rem; margin: 0 0 0.4rem 0; font-weight: 700; }
+        .invoice-subtitle { color: #667eea; font-size: 0.85rem; font-weight: 500; }
+
+        .invoice-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+
+        .info-box { background: white; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0; }
+
+        .info-label { color: #667eea; font-weight: 600; font-size: 0.8rem; margin-bottom: 0.75rem; }
+
+        .info-customer { color: #2d3748; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; }
+
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+        .info-key { color: #718096; }
+        .info-value { color: #2d3748; font-weight: 600; }
+
+        .items-table { width: 100%; background: white; border-radius: 6px; overflow: hidden; border-collapse: collapse; margin-bottom: 1rem; }
+        .items-table thead { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .items-table th { padding: 0.75rem; text-align: left; font-weight: 600; font-size: 0.75rem; }
+        .items-table td { padding: 0.75rem; color: #2d3748; border-bottom: 1px solid #e2e8f0; }
+
+        .totals-box { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+        .totals-table { background: white; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0; min-width: 280px; }
+        .totals-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+        .totals-total { padding-top: 0.75rem; border-top: 1px solid #e2e8f0; margin-top: 0.5rem; }
+
+        .notes-section { background: white; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 1rem; }
+        .notes-label { color: #667eea; font-weight: 600; font-size: 0.75rem; margin-bottom: 0.5rem; }
+        .notes-text { color: #718096; font-size: 0.75rem; line-height: 1.5; }
+
+        .total-amount { color: #667eea; font-weight: 700; font-size: 1rem; }
+
+        .contact-info { margin-top: 0.5rem; }
+
+        .invoice-footer { text-align: center; color: #718096; font-size: 0.7rem; padding-top: 1.25rem; border-top: 1px solid #e2e8f0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>📋 Invoice Template Configuration</h1>
+                <p>{{ organization.name }}</p>
+            </div>
+            <div class="quick-actions">
+                <button type="button" onclick="openPreview()" class="quick-btn quick-btn-outline preview-btn">
+                    👁️ Preview
+                </button>
+                <a href="{% url 'invoices:invoice_list' %}" class="quick-btn quick-btn-outline">
+                    ← Back
+                </a>
+            </div>
+        </div>
+
+        {% if saved %}
+        <div class="success-message">
+            <span class="emoji-icon">✅</span>
+            <span>Configuration saved successfully!</span>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'invoices:control_panel' organization.id %}">
+            {% csrf_token %}
+
+            <!-- Compact Grid Layout -->
+            <div class="compact-grid">
+                <!-- Layout & Branding -->
+                <div class="panel">
+                    <div class="section-title">🎨 Layout & Branding</div>
+                    <div class="section-description">Invoice title, subtitle, and layout</div>
+
+                    <div class="form-group">
+                        <label for="invoice_title">Invoice Title</label>
+                        <input type="text" id="invoice_title" name="invoice_title" value="{{ config.invoice_title }}" placeholder="SALES INVOICE">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="invoice_subtitle">Invoice Subtitle</label>
+                        <input type="text" id="invoice_subtitle" name="invoice_subtitle" value="{{ config.invoice_subtitle }}" placeholder="Tax Invoice">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="default_layout">Default Layout</label>
+                        <select id="default_layout" name="default_layout">
+                            <option value="modern" {% if config.default_layout == 'modern' %}selected{% endif %}>Modern A4</option>
+                            <option value="traditional" {% if config.default_layout == 'traditional' %}selected{% endif %}>Traditional Voucher</option>
+                        </select>
+                    </div>
+
+                    <div class="toggle-item toggle-item-mt">
+                        <label class="toggle-switch">
+                            <input type="checkbox" name="show_logo" {% if config.show_logo %}checked{% endif %}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span class="toggle-label">Display Organization Logo</span>
+                    </div>
+                </div>
+
+                <!-- Bill To Section -->
+                <div class="panel">
+                    <div class="section-title">📇 Bill To Fields</div>
+                    <div class="section-description">Customer field visibility</div>
+
+                    <div class="toggle-grid">
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_customer_code" {% if config.show_customer_code %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Customer Code</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_billing_address" {% if config.show_billing_address %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Billing Address</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_shipping_address" {% if config.show_shipping_address %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Shipping Address</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_contact_person" {% if config.show_contact_person %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Contact Person</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Invoice Details -->
+                <div class="panel">
+                    <div class="section-title">📄 Invoice Fields</div>
+                    <div class="section-description">Header field visibility</div>
+
+                    <div class="toggle-grid">
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_payment_term" {% if config.show_payment_term %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Payment Term</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_currency" {% if config.show_currency %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Currency</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_warehouse" {% if config.show_warehouse %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Warehouse</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_reference" {% if config.show_reference %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Reference #</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_due_date" {% if config.show_due_date %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Due Date</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_base_currency_total" {% if config.show_base_currency_total %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Base Currency</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Columns -->
+                <div class="panel">
+                    <div class="section-title">📊 Table Columns</div>
+                    <div class="section-description">Line item table visibility</div>
+
+                    <div class="toggle-grid">
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_product_code" {% if config.show_product_code %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Product Code</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_discount_column" {% if config.show_discount_column %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Discount</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_tax_column" {% if config.show_tax_column %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Tax</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_dimensions" {% if config.show_dimensions %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Dimensions</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section Visibility -->
+                <div class="panel">
+                    <div class="section-title">📑 Sections</div>
+                    <div class="section-description">Major section visibility</div>
+
+                    <div class="toggle-grid">
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_notes_section" {% if config.show_notes_section %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Notes</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_ird_section" {% if config.show_ird_section %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">IRD E-Billing</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_audit_section" {% if config.show_audit_section %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Audit Trail</span>
+                        </div>
+
+                        <div class="toggle-item">
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="show_signature_section" {% if config.show_signature_section %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                            <span class="toggle-label">Signatures</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Field Labels in Compact Grid -->
+            <div class="compact-grid">
+                <div class="panel">
+                    <div class="section-title">🏷️ Custom Labels (Part 1)</div>
+                    <div class="section-description">Customize field labels</div>
+
+                    <div class="form-group">
+                        <label for="label_bill_to">Bill To Label</label>
+                        <input type="text" id="label_bill_to" name="label_bill_to" value="{{ config.label_bill_to }}" placeholder="Bill To">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_invoice_no">Invoice # Label</label>
+                        <input type="text" id="label_invoice_no" name="label_invoice_no" value="{{ config.label_invoice_no }}" placeholder="Invoice No.">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_invoice_date">Invoice Date Label</label>
+                        <input type="text" id="label_invoice_date" name="label_invoice_date" value="{{ config.label_invoice_date }}" placeholder="Invoice Date">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_due_date">Due Date Label</label>
+                        <input type="text" id="label_due_date" name="label_due_date" value="{{ config.label_due_date }}" placeholder="Due Date">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_customer_code">Customer Code Label</label>
+                        <input type="text" id="label_customer_code" name="label_customer_code" value="{{ config.label_customer_code }}" placeholder="Customer Code">
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <div class="section-title">🏷️ Custom Labels (Part 2)</div>
+                    <div class="section-description">More field labels</div>
+
+                    <div class="form-group">
+                        <label for="label_payment_term">Payment Term Label</label>
+                        <input type="text" id="label_payment_term" name="label_payment_term" value="{{ config.label_payment_term }}" placeholder="Payment Terms">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_currency">Currency Label</label>
+                        <input type="text" id="label_currency" name="label_currency" value="{{ config.label_currency }}" placeholder="Currency">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_warehouse">Warehouse Label</label>
+                        <input type="text" id="label_warehouse" name="label_warehouse" value="{{ config.label_warehouse }}" placeholder="Warehouse">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="label_reference">Reference Label</label>
+                        <input type="text" id="label_reference" name="label_reference" value="{{ config.label_reference }}" placeholder="Reference">
+                    </div>
+                </div>
+
+                <!-- Footer Note -->
+                <div class="panel">
+                    <div class="section-title">📝 Footer Note</div>
+                    <div class="section-description">Custom footer text</div>
+
+                    <div class="form-group">
+                        <label for="footer_note">Footer Note</label>
+                        <textarea id="footer_note" name="footer_note" placeholder="Enter footer text...">{{ config.footer_note }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Footer with Action Buttons -->
+            <div class="sticky-footer">
+                <div class="button-group">
+                    <a href="{% url 'invoices:invoice_list' %}" class="btn btn-secondary">
+                        ← Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        💾 Save Configuration
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h2 class="modal-title">📄 Invoice Preview Sample</h2>
+                    <button onclick="closePreview()" class="modal-close-btn">
+                        ✕ Close
+                    </button>
+                </div>
+
+                <!-- Sample Invoice Preview -->
+                <div id="sampleInvoice" class="sample-invoice">
+                    <!-- Invoice Header -->
+                    <div class="invoice-header">
+                        <div>
+                            <div class="invoice-logo">H</div>
+                            <div class="org-name">{{ organization.name }}</div>
+                            <div class="org-addr">123 Business Street</div>
+                            <div class="org-addr">City, State 12345</div>
+                        </div>
+                        <div class="invoice-title-section">
+                            <h1 class="invoice-title" id="preview_title">SALES INVOICE</h1>
+                            <div class="invoice-subtitle" id="preview_subtitle">Tax Invoice</div>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Info & Bill To -->
+                    <div class="invoice-info-grid">
+                        <div>
+                            <div class="info-box">
+                                <div class="info-label" id="preview_bill_to_label">Bill To</div>
+                                <div class="info-customer">Sample Customer Ltd.</div>
+                                <div id="preview_customer_code" class="org-addr">Customer Code: CUST-001</div>
+                                <div id="preview_billing_address" class="org-addr">456 Customer Avenue</div>
+                                <div class="org-addr">Customer City, ST 67890</div>
+                                <div id="preview_contact_person" class="org-addr contact-info">Contact: John Doe | +1-234-567-8900</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="info-box">
+                                <div class="info-row">
+                                    <span class="info-key" id="preview_invoice_no_label">Invoice No.:</span>
+                                    <span class="info-value">INV-2025-001</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-key" id="preview_invoice_date_label">Invoice Date:</span>
+                                    <span class="info-value">Jan 15, 2025</span>
+                                </div>
+                                <div id="preview_due_date" class="info-row">
+                                    <span class="info-key" id="preview_due_date_label">Due Date:</span>
+                                    <span class="info-value">Feb 14, 2025</span>
+                                </div>
+                                <div id="preview_payment_term" class="info-row">
+                                    <span class="info-key" id="preview_payment_term_label">Payment Terms:</span>
+                                    <span class="info-value">Net 30</span>
+                                </div>
+                                <div id="preview_currency" class="info-row">
+                                    <span class="info-key" id="preview_currency_label">Currency:</span>
+                                    <span class="info-value">USD</span>
+                                </div>
+                                <div id="preview_reference" class="info-row">
+                                    <span class="info-key" id="preview_reference_label">Reference:</span>
+                                    <span class="info-value">PO-12345</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Line Items Table -->
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th id="preview_product_code_header">Code</th>
+                                <th>Description</th>
+                                <th>Qty</th>
+                                <th>Rate</th>
+                                <th id="preview_discount_header">Disc%</th>
+                                <th id="preview_tax_header">Tax</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1</td>
+                                <td id="preview_product_code_1">PROD-001</td>
+                                <td>Premium Widget</td>
+                                <td>5</td>
+                                <td>$100.00</td>
+                                <td id="preview_discount_1">10%</td>
+                                <td id="preview_tax_1">$45.00</td>
+                                <td>$495.00</td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td id="preview_product_code_2">PROD-002</td>
+                                <td>Deluxe Service Package</td>
+                                <td>2</td>
+                                <td>$250.00</td>
+                                <td id="preview_discount_2">5%</td>
+                                <td id="preview_tax_2">$47.50</td>
+                                <td>$522.50</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Totals -->
+                    <div class="totals-box">
+                        <div class="totals-table">
+                            <div class="info-row">
+                                <span class="info-key">Subtotal:</span>
+                                <span class="info-value">$1,017.50</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-key">Tax Total:</span>
+                                <span class="info-value">$92.50</span>
+                            </div>
+                            <div class="totals-total info-row">
+                                <span class="info-value">Total:</span>
+                                <span class="total-amount">$1,110.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes Section -->
+                    <div id="preview_notes_section" class="notes-section">
+                        <div class="notes-label">Notes:</div>
+                        <div class="notes-text">Thank you for your business! Payment is due within 30 days of invoice date.</div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="invoice-footer">
+                        This is a sample invoice preview showing your current configuration
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openPreview() {
+            // Update preview with current form values
+            const form = document.querySelector('form');
+
+            // Update title and subtitle
+            document.getElementById('preview_title').textContent = form.invoice_title.value || 'SALES INVOICE';
+            document.getElementById('preview_subtitle').textContent = form.invoice_subtitle.value || 'Tax Invoice';
+
+            // Update labels
+            document.getElementById('preview_bill_to_label').textContent = form.label_bill_to.value || 'Bill To';
+            document.getElementById('preview_invoice_no_label').textContent = form.label_invoice_no.value || 'Invoice No.';
+            document.getElementById('preview_invoice_date_label').textContent = form.label_invoice_date.value || 'Invoice Date';
+            document.getElementById('preview_due_date_label').textContent = form.label_due_date.value || 'Due Date';
+            document.getElementById('preview_payment_term_label').textContent = form.label_payment_term.value || 'Payment Terms';
+            document.getElementById('preview_currency_label').textContent = form.label_currency.value || 'Currency';
+            document.getElementById('preview_reference_label').textContent = form.label_reference.value || 'Reference';
+
+            // Toggle visibility based on checkboxes
+            document.getElementById('preview_customer_code').style.display = form.show_customer_code.checked ? 'block' : 'none';
+            document.getElementById('preview_billing_address').style.display = form.show_billing_address.checked ? 'block' : 'none';
+            document.getElementById('preview_contact_person').style.display = form.show_contact_person.checked ? 'block' : 'none';
+            document.getElementById('preview_due_date').style.display = form.show_due_date.checked ? 'flex' : 'none';
+            document.getElementById('preview_payment_term').style.display = form.show_payment_term.checked ? 'flex' : 'none';
+            document.getElementById('preview_currency').style.display = form.show_currency.checked ? 'flex' : 'none';
+            document.getElementById('preview_reference').style.display = form.show_reference.checked ? 'flex' : 'none';
+
+            // Toggle table columns
+            document.getElementById('preview_product_code_header').style.display = form.show_product_code.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_product_code_1').style.display = form.show_product_code.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_product_code_2').style.display = form.show_product_code.checked ? 'table-cell' : 'none';
+
+            document.getElementById('preview_discount_header').style.display = form.show_discount_column.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_discount_1').style.display = form.show_discount_column.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_discount_2').style.display = form.show_discount_column.checked ? 'table-cell' : 'none';
+
+            document.getElementById('preview_tax_header').style.display = form.show_tax_column.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_tax_1').style.display = form.show_tax_column.checked ? 'table-cell' : 'none';
+            document.getElementById('preview_tax_2').style.display = form.show_tax_column.checked ? 'table-cell' : 'none';
+
+            // Toggle sections
+            document.getElementById('preview_notes_section').style.display = form.show_notes_section.checked ? 'block' : 'none';
+
+            // Show modal
+            document.getElementById('previewModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Close modal on ESC key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closePreview();
+            }
+        });
+
+        // Close modal on background click
+        document.getElementById('previewModal').addEventListener('click', function(event) {
+            if (event.target === this) {
+                closePreview();
+            }
+        });
+    </script>
+</body>
+</html>

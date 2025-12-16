@@ -1,0 +1,446 @@
+{% load invoice_filters %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice List</title>
+  <style>
+    /* Compact layout: reduced paddings, tighter gaps to minimize scrolling */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at top, #e0f2fe 0, #eef2ff 30%, #e5e7eb 90%);
+      min-height: 100vh;
+      padding: 1rem; /* reduced from 2rem */
+    }
+
+    .container {
+      max-width: 1200px; /* slightly narrower to fit denser layout */
+      margin: 0 auto;
+    }
+
+    .header {
+      background: white;
+      padding: 1rem; /* reduced */
+      border-radius: 10px; /* reduced */
+      margin-bottom: 1rem; /* reduced */
+    }
+
+    .header h1 {
+      font-size: 1.25rem; /* smaller */
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 0.25rem;
+    }
+
+    .header p {
+      color: #718096;
+      font-size: 0.85rem;
+    }
+
+    /* helper classes for header and inline elements (moved from inline styles) */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .btn-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 500;
+      box-shadow: 0 4px 6px rgba(102, 126, 234, 0.18);
+      transition: transform 0.12s;
+    }
+
+    .btn-control:hover { transform: translateY(-1px); }
+
+    .customer-code {
+      font-size: 0.75rem;
+      color: #718096;
+      font-family: monospace;
+    }
+
+    .empty-title { margin-bottom: 0.5rem; color: #2d3748; }
+
+    .filters {
+      background: white;
+      padding: 0.75rem; /* reduced */
+      border-radius: 10px;
+      margin-bottom: 1rem;
+      display: flex;
+      gap: 0.5rem; /* reduced */
+      flex-wrap: wrap;
+      align-items: center; /* align center to shrink height */
+    }
+
+    .filter-group {
+      flex: 1 1 160px;
+      min-width: 140px;
+    }
+
+    .filter-group label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.25rem; /* reduced */
+    }
+
+    .filter-group input,
+    .filter-group select {
+      width: 100%;
+      padding: 0.4rem 0.6rem; /* reduced */
+      border: 1px solid #e2e8f0; /* lighter border */
+      border-radius: 6px;
+      font-size: 0.85rem;
+      transition: all 0.12s;
+    }
+
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.08);
+    }
+
+    .btn {
+      padding: 0.4rem 0.75rem; /* reduced */
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 12px rgba(102, 126, 234, 0.18);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #4a5568;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e0;
+    }
+
+    .btn-print {
+      background: #48bb78;
+      color: white;
+      padding: 0.25rem 0.5rem; /* reduced */
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-print:hover {
+      background: #38a169;
+      transform: translateY(-1px);
+    }
+
+    .btn-view {
+      background: #4299e1;
+      color: white;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-view:hover {
+      background: #3182ce;
+      transform: translateY(-1px);
+    }
+
+    .invoice-table {
+      background: white;
+      overflow: hidden;
+      font-size: 0.76rem; /* slightly smaller */
+      border: 1px solid #e5e7eb;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead {
+      color: #1f2937;
+      background: #f8fafc;
+    }
+
+    thead th {
+      padding: 0.5rem 0.6rem; /* reduced */
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #1f2937;
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #e2e8f0;
+      transition: all 0.12s;
+    }
+
+    tbody tr:hover {
+      background: #f7fafc;
+    }
+
+    tbody td {
+      padding: 0.45rem 0.6rem; /* reduced */
+      color: #2d3748;
+      vertical-align: middle;
+    }
+
+    .invoice-number {
+      font-weight: 700;
+      color: #667eea;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+
+    .customer-name {
+      font-weight: 600;
+      color: #2d3748;
+    }
+
+    .amount {
+      font-weight: 700;
+      font-family: monospace;
+      color: #2d3748;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 0.12rem 0.45rem; /* reduced */
+      border-radius: 999px;
+      font-size: 0.65rem; /* slightly smaller */
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status-draft { background: #fed7d7; color: #c53030; }
+    .status-posted { background: #c6f6d5; color: #2f855a; }
+    .status-paid { background: #bee3f8; color: #2c5282; }
+    .status-cancelled { background: #e2e8f0; color: #4a5568; }
+
+    .actions {
+      display: flex;
+      gap: 0.25rem; /* reduced */
+      align-items: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem; /* reduced */
+      color: #718096;
+    }
+
+    .empty-state svg {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 0.75rem;
+      opacity: 0.5;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 0.6rem; }
+      .filters { flex-direction: column; gap: 0.5rem; }
+      .filter-group { min-width: 100%; }
+      thead th, tbody td { padding: 0.45rem 0.35rem; }
+      .actions { flex-direction: row; gap: 0.25rem; }
+      /* hide organization column on very small screens to save vertical space */
+      @media (max-width: 420px) {
+        td:nth-child(6), th:nth-child(6) { display: none; }
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+  <div class="header-row">
+        <div>
+          <h1>📄 Invoice Management</h1>
+          <p>View, search, and print your invoices</p>
+        </div>
+        {% if organizations %}
+        <div>
+          <a href="{% url 'invoices:control_panel' organizations.0.id %}" class="btn-control">
+            ⚙️ Control Panel
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" class="filters">
+      <div class="filter-group">
+        <label for="search">Search</label>
+        <input
+          type="text"
+          id="search"
+          name="search"
+          placeholder="Invoice #, Customer, Reference..."
+          value="{{ search }}"
+        >
+      </div>
+
+      <div class="filter-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All Statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="organization">Organization</label>
+        <select id="organization" name="organization">
+          <option value="">All Organizations</option>
+          {% for org in organizations %}
+            <option value="{{ org.id }}" {% if organization_filter|stringformat:"s" == org.id|stringformat:"s" %}selected{% endif %}>{{ org.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label>&nbsp;</label>
+        <button type="submit" class="btn btn-primary">
+          🔍 Search
+        </button>
+      </div>
+
+      {% if search or status_filter or organization_filter %}
+        <div class="filter-group">
+          <label>&nbsp;</label>
+          <a href="{% url 'invoices:invoice_list' %}" class="btn btn-secondary">
+            Clear
+          </a>
+        </div>
+      {% endif %}
+    </form>
+
+    <!-- Invoice Table -->
+    <div class="invoice-table">
+      {% if invoices %}
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice #</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Organization</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for invoice in invoices %}
+              <tr>
+                <td>
+                  <span class="invoice-number">{{ invoice.invoice_number }}</span>
+                </td>
+                <td>{{ invoice.invoice_date|date:"d M Y" }}</td>
+                <td>
+                  <div class="customer-name">{{ invoice.customer_display_name }}</div>
+                  {% if invoice.customer_code %}
+                    <div class="customer-code">{{ invoice.customer_code }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="amount">{{ invoice.currency_code }} {{ invoice.total|format_amount }}</span>
+                </td>
+                <td>
+                  <span class="status-badge status-{{ invoice.status }}">
+                    {{ invoice.get_status_display }}
+                  </span>
+                </td>
+                <td>{{ invoice.organization.name }}</td>
+                <td>
+                  <div class="actions">
+                    <button
+                      onclick="printInvoice('{{ invoice.invoice_number }}')"
+                      class="btn btn-print"
+                      title="Print Invoice"
+                    >
+                      🖨️ Print
+                    </button>
+                    <a
+                      href="{% url 'invoices:invoice_preview' invoice.invoice_number %}"
+                      target="_blank"
+                      class="btn btn-view"
+                      title="View Invoice"
+                    >
+                      👁️ View
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <div class="empty-state">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <h2 class="empty-title">No invoices found</h2>
+          <p>Try adjusting your search or filters</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    function printInvoice(invoiceNumber) {
+      // Open invoice in new tab with print parameter
+      const printWindow = window.open(
+        `/invoices/${invoiceNumber}/`,
+        '_blank'
+      );
+
+      // Wait for the page to load, then trigger print
+      printWindow.onload = function() {
+        // Wait a bit for styles to load
+        setTimeout(function() {
+          printWindow.print();
+        }, 500);
+      };
+    }
+  </script>
+</body>
+</html>

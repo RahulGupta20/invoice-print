@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quotation – Print Preview (Standard + Traditional)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- HTMX (for when you wire this to Django later; not required for static demo) -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <style>
+    :root {
+      --bg: #eef2ff;
+      --sheet-bg: #ffffff;
+      --border-soft: #e5e7eb;
+      --border-strong: #111827;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --danger: #b91c1c;
+      --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 1.5rem;
+      font-family: var(--font-main);
+      background: radial-gradient(circle at top, #e0f2fe 0, #eef2ff 30%, #e5e7eb 90%);
+      color: var(--text-main);
+    }
+
+    .page-wrapper {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Toolbar (not printed) */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.9rem;
+      margin-bottom: 0.7rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
+      backdrop-filter: blur(10px);
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .chip-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .select {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 0.35rem 0.9rem;
+      font-size: 0.85rem;
+      background: #fff;
+      min-width: 260px;
+      outline: none;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 0;
+      font-size: 0.82rem;
+      padding: 0.4rem 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-primary:hover { background: #1e40af; }
+    .btn-ghost:hover { background: rgba(15, 23, 42, 0.04); }
+
+    .pill {
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      font-size: 0.75rem;
+      background: #fff;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    /* Options panel */
+    .options-panel {
+      margin-bottom: 0.9rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.9rem;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.9rem;
+      align-items: center;
+      font-size: 0.78rem;
+    }
+
+    .options-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-right: 0.35rem;
+    }
+
+    .option-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+
+    .option-inline input[type="checkbox"] { cursor: pointer; }
+
+    /* Shared layout elements */
+
+    .sheet {
+      background: var(--sheet-bg);
+      border-radius: 1.1rem;
+      border: 1px solid rgba(31, 41, 55, 0.35);
+      box-shadow: 0 22px 60px rgba(15, 23, 42, 0.3);
+      padding: 1.3rem 1.5rem 1.4rem;
+      position: relative;
+    }
+
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-muted { color: var(--text-muted); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* MODERN layout */
+
+    .qt-header-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.4rem;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .logo-block {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .logo-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      border: 1px dashed var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      background: #f9fafb;
+    }
+    /* In Django: replace inner text with <img src="{{ org.logo_url }}" ...> */
+
+    .org-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .org-name {
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 0.98rem;
+    }
+
+    .org-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .qt-title-block { text-align: right; }
+
+    .qt-title {
+      font-size: 1.05rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .qt-subtitle {
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .qt-meta-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1.2fr);
+      gap: 0.9rem;
+      margin-bottom: 0.7rem;
+      font-size: 0.78rem;
+    }
+
+    .qt-customer-block {
+      border-radius: 0.6rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.55rem 0.65rem;
+      background: #f9fafb;
+    }
+
+    .addr-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.18rem;
+    }
+
+    .addr-name {
+      font-weight: 600;
+      margin-bottom: 0.1rem;
+    }
+
+    .addr-line { color: var(--text-muted); }
+
+    .qt-meta-card {
+      border-radius: 0.6rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.55rem 0.65rem;
+      background: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 0.9rem;
+      row-gap: 0.25rem;
+    }
+
+    .meta-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .meta-value {
+      font-weight: 500;
+      font-size: 0.8rem;
+    }
+
+    .qt-status-chip {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      border: 1px solid #16a34a;
+      color: #166534;
+      background: #f0fdf4;
+    }
+
+    .qt-status-chip.expired,
+    .qt-status-chip.cancelled {
+      border-color: #f97373;
+      color: #991b1b;
+      background: #fef2f2;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    .qt-notice {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Notes / terms blocks */
+
+    .notes-block,
+    .terms-block {
+      border-radius: 0.7rem;
+      border: 1px dashed var(--border-soft);
+      padding: 0.45rem 0.7rem;
+      background: #f9fafb;
+      font-size: 0.78rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .block-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-right: 0.4rem;
+    }
+
+    .block-text { color: var(--text-muted); }
+
+    .ref-chip {
+      font-size: 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 0.12rem 0.55rem;
+      background: #fff;
+      white-space: nowrap;
+    }
+
+    /* Lines */
+
+    .lines-wrapper {
+      border-radius: 0.8rem;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+      margin-bottom: 0.7rem;
+    }
+
+    table.qt-lines {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .qt-lines thead { background: #eff6ff; }
+
+    .qt-lines th,
+    .qt-lines td {
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .qt-lines th {
+      text-align: left;
+      font-weight: 600;
+      color: #1f2937;
+      white-space: nowrap;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    .prod-code {
+      font-size: 0.72rem;
+      color: #4b5563;
+    }
+
+    .line-desc-main { margin-bottom: 0.12rem; }
+
+    .dim-section {
+      margin-top: 0.12rem;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+
+    .dim-pill {
+      padding: 0.08rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+
+    .row-total {
+      font-weight: 600;
+      background: #f9fafb;
+    }
+
+    /* Footer modern */
+
+    .footer-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr);
+      gap: 0.8rem;
+      margin-top: 0.25rem;
+      font-size: 0.76rem;
+    }
+
+    .totals-card {
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.55rem 0.65rem;
+      background: #f9fafb;
+    }
+
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.22rem;
+    }
+
+    .totals-label { color: #374151; }
+
+    .totals-amount { font-family: var(--font-main), monospace; }
+
+    .totals-row strong { font-size: 0.82rem; }
+
+    .amount-words {
+      margin-top: 0.3rem;
+      border-top: 1px dashed #d4d4d8;
+      padding-top: 0.25rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .audit-box {
+      border-radius: 0.7rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.55rem 0.65rem;
+      background: #f9fafb;
+      font-size: 0.74rem;
+    }
+
+    .audit-title {
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 0.8rem;
+      row-gap: 0.22rem;
+    }
+
+    .audit-label {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .audit-value {
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
+    .signature-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 1.5rem;
+      margin-top: 0.7rem;
+      font-size: 0.7rem;
+    }
+
+    .sig-slot { text-align: center; }
+
+    .sig-line {
+      border-top: 1px solid #d4d4d8;
+      margin-top: 1.1rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .sig-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #4b5563;
+    }
+
+    /* TRADITIONAL layout */
+
+    .trad-header-frame {
+      border-bottom: 3px double var(--border-strong);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .trad-org-block {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .trad-logo-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 0.3rem;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: #f9fafb;
+    }
+
+    .trad-org-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .trad-org-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .trad-org-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .trad-title-block {
+      text-align: right;
+      font-size: 0.78rem;
+    }
+
+    .trad-main-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .trad-subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .trad-meta-row {
+      display: grid;
+      grid-template-columns: 2.2fr 1.4fr;
+      gap: 0.75rem;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+    }
+
+    .trad-meta-left { font-size: 0.76rem; }
+
+    .trad-meta-right-card {
+      border: 1px solid var(--border-soft);
+      border-radius: 0.35rem;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.76rem;
+    }
+
+    .trad-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1rem;
+      row-gap: 0.2rem;
+    }
+
+    .trad-meta-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .trad-meta-value { font-weight: 500; }
+
+    .trad-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      border: 1px solid #16a34a;
+      font-size: 0.72rem;
+      color: #166534;
+      background: #f0fdf4;
+      margin-top: 0.25rem;
+    }
+
+    .trad-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    .trad-address-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 8px;
+    }
+
+    .trad-address-box {
+      border-radius: 0.35rem;
+      border: 1px solid var(--border-soft);
+      padding: 0.4rem 0.5rem;
+      font-size: 0.76rem;
+    }
+
+    .trad-address-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+
+    .trad-notes-strip {
+      border: 1px solid var(--border-soft);
+      border-radius: 0.35rem;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.76rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: #f9fafb;
+    }
+
+    .trad-notes-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+    }
+
+    .trad-ref-box {
+      font-size: 0.72rem;
+      border-left: 1px solid #d1d5db;
+      padding-left: 0.5rem;
+      white-space: nowrap;
+    }
+
+    .trad-lines-wrapper {
+      border: 1px solid var(--border-strong);
+      margin-bottom: 10px;
+    }
+
+    .trad-lines {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+
+    .trad-lines thead { background: #f3f4f6; }
+
+    .trad-lines th,
+    .trad-lines td {
+      padding: 0.3rem 0.4rem;
+      border-bottom: 1px solid #d4d4d8;
+      border-right: 1px solid #e5e7eb;
+    }
+
+    .trad-lines th:last-child,
+    .trad-lines td:last-child {
+      border-right: none;
+    }
+
+    .trad-lines th {
+      text-align: left;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .trad-footer-layout {
+      display: grid;
+      grid-template-columns: 1.4fr 2fr;
+      gap: 0.75rem;
+      margin-top: 4px;
+    }
+
+    .trad-totals-box {
+      border: 1px solid var(--border-strong);
+      padding: 0.4rem 0.5rem;
+      font-size: 0.76rem;
+    }
+
+    .trad-totals-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.2rem;
+    }
+
+    .trad-amount-words {
+      margin-top: 0.25rem;
+      border-top: 1px dashed #d4d4d8;
+      padding-top: 0.25rem;
+      font-size: 0.72rem;
+    }
+
+    .trad-audit-box {
+      border: 1px solid var(--border-soft);
+      padding: 0.35rem 0.5rem;
+      font-size: 0.72rem;
+    }
+
+    .trad-audit-title {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .trad-audit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 0.75rem;
+      row-gap: 0.2rem;
+    }
+
+    .trad-signatures-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 1.5rem;
+      margin-top: 0.7rem;
+      font-size: 0.7rem;
+    }
+
+    .trad-sig-slot { text-align: center; }
+
+    .trad-sig-line {
+      border-top: 1px solid #9ca3af;
+      margin-top: 1.1rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .trad-sig-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #4b5563;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .toolbar,
+      .options-panel { display: none !important; }
+      .page-wrapper {
+        max-width: 100%;
+        margin: 0;
+      }
+      .sheet {
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <div>
+          <div class="chip-label">Quotation layout</div>
+          <select id="templateSelector" class="select">
+            <option value="standard">Quotation – Standard A4 (Modern)</option>
+            <option value="traditional">Quotation – Traditional Offer</option>
+          </select>
+        </div>
+        <div class="pill">
+          <span class="pill-dot"></span>
+          Demo JSON – client rendered
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button class="btn btn-ghost" onclick="location.reload()">
+          ⟳ Reset
+        </button>
+        <button class="btn btn-primary" onclick="window.print()">
+          🖨 Print
+        </button>
+      </div>
+    </div>
+
+    <!-- Toggles -->
+    <div class="options-panel">
+      <span class="options-title">Details</span>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleDiscount" checked />
+        Discount column
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleTax" checked />
+        Tax column
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleDimensions" checked />
+        Dimensions (Cost center / Dept / Project)
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleTerms" checked />
+        Terms
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleNotes" checked />
+        Notes
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleAudit" checked />
+        Audit trail
+      </label>
+
+      <label class="option-inline">
+        <input type="checkbox" id="toggleSignatures" checked />
+        Signatures
+      </label>
+    </div>
+
+    <!-- Print sheet -->
+    <div class="sheet">
+      <div id="quotationPrintSurface">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo JSON (matches Quotation + QuotationLine conceptually) -->
+  <script type="application/json" id="demo-quotation-json">
+  {
+    "quotation": {
+      "quotation_number": "QT-2025-00012",
+      "quotation_date": "2025-01-18",
+      "valid_until": "2025-02-02",
+      "status": "sent",
+      "reference_number": "RFQ-2025-0093",
+      "payment_term_name": "Net 30 Days",
+      "due_date": "2025-02-17",
+      "currency_code": "NPR",
+      "exchange_rate": 1.0000,
+      "subtotal": 210000.00,
+      "tax_total": 27300.00,
+      "total": 237300.00,
+      "customer_display_name": "ABC Traders Pvt. Ltd.",
+      "customer_code": "CUST-00045",
+      "billing_address": "ABC Traders Pvt. Ltd., Main Road, Birgunj, Parsa, Nepal",
+      "contact_person": "Mr. Suresh Sharma",
+      "contact_phone": "+977-51-445566",
+      "contact_email": "suresh.sharma@abctraders.com",
+      "terms": "Prices quoted are exclusive of VAT. Payment within 30 days from invoice date. Warranty 1 year against manufacturing defects.",
+      "notes": "Delivery lead time 7–10 working days from confirmation. Installation included in price within Birgunj city limits.",
+      "organization": {
+        "name": "Himalytix Pvt. Ltd.",
+        "address": "Adarshnagar, Birgunj, Parsa, Nepal",
+        "tax_id": "PAN: 123456789",
+        "phone": "+977-51-123456",
+        "email": "sales@dynamic.com.np",
+        "website": "www.dynamic.com.np"
+      },
+      "linked_sales_order_number": "SO-2025-00023",
+      "linked_sales_invoice_number": "",
+      "created_by": "riteshn",
+      "created_at": "2025-01-18T09:20:15",
+      "sent_at": "2025-01-18T10:05:00",
+      "accepted_at": null,
+      "converted_at": null,
+      "expired_at": null,
+      "cancelled_at": null,
+      "printed_by": "erp-user",
+      "printed_at": "2025-01-18T10:10:00"
+    },
+    "lines": [
+      {
+        "line_number": 1,
+        "product_code": "CHAIR-PREMIUM-001",
+        "description": "Premium Office Chair - Mesh Back, Adjustable Height, Black",
+        "quantity": 15.0,
+        "unit_price": 7800.00,
+        "discount_amount": 3000.00,
+        "line_total": 114000.00,
+        "tax_code": "VAT13",
+        "tax_amount": 14820.00,
+        "cost_center": "Showroom",
+        "department": "Sales",
+        "project": "Birgunj Office Fitout",
+        "dimension_value": "Segment: B2B"
+      },
+      {
+        "line_number": 2,
+        "product_code": "DESK-WALNUT-140",
+        "description": "Workstation Desk 140cm - Walnut Finish, Metal Frame",
+        "quantity": 6.0,
+        "unit_price": 11500.00,
+        "discount_amount": 0.00,
+        "line_total": 69000.00,
+        "tax_code": "VAT13",
+        "tax_amount": 8970.00,
+        "cost_center": "Projects",
+        "department": "Implementation",
+        "project": "Birgunj Office Fitout",
+        "dimension_value": "Segment: B2B"
+      },
+      {
+        "line_number": 3,
+        "product_code": "INSTALL-SVC-STD",
+        "description": "On-site Installation & Configuration (per workstation)",
+        "quantity": 15.0,
+        "unit_price": 1800.00,
+        "discount_amount": 1500.00,
+        "line_total": 27000.00,
+        "tax_code": "VAT13",
+        "tax_amount": 3510.00,
+        "cost_center": "Services",
+        "department": "Technical",
+        "project": "Birgunj Office Fitout",
+        "dimension_value": "Segment: Services"
+      }
+    ]
+  }
+  </script>
+
+  <script>
+    function formatAmount(value) {
+      const num = Number(value || 0);
+      return num.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return "";
+      const d = new Date(dateStr);
+      if (Number.isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("en-GB", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit"
+      });
+    }
+
+    function formatDateTime(dateTimeStr) {
+      if (!dateTimeStr) return "";
+      const d = new Date(dateTimeStr);
+      if (Number.isNaN(d.getTime())) return dateTimeStr;
+      return d.toLocaleString("en-GB", {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function titleCase(str) {
+      if (!str) return "";
+      return String(str)
+        .toLowerCase()
+        .split(" ")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" ");
+    }
+
+    /* MODERN layout renderer */
+    function renderQuotationStandard(data) {
+      const q = data.quotation;
+      const lines = data.lines || [];
+      const safe = (v) => (v === null || v === undefined ? "" : v);
+
+      const status = q.status || "draft";
+      const statusClass =
+        status === "expired" || status === "cancelled"
+          ? "qt-status-chip expired"
+          : "qt-status-chip";
+
+      const linesHtml = lines.map((l) => {
+        return `
+          <tr>
+            <td class="text-center">${l.line_number}</td>
+            <td>
+              <div class="prod-code mono">${safe(l.product_code)}</div>
+            </td>
+            <td>
+              <div class="line-desc-main">${safe(l.description)}</div>
+              <div class="dim-section">
+                ${l.cost_center ? `<span class="dim-pill">Cost Center: ${l.cost_center}</span>` : ""}
+                ${l.department ? `<span class="dim-pill">Dept: ${l.department}</span>` : ""}
+                ${l.project ? `<span class="dim-pill">Project: ${l.project}</span>` : ""}
+                ${l.dimension_value ? `<span class="dim-pill">${l.dimension_value}</span>` : ""}
+              </div>
+            </td>
+            <td class="text-right">${formatAmount(l.quantity)}</td>
+            <td class="text-right">${formatAmount(l.unit_price)}</td>
+            <td class="text-right col-discount">${formatAmount(l.discount_amount)}</td>
+            <td class="text-right">${formatAmount(l.line_total)}</td>
+            <td class="text-center col-tax">
+              ${l.tax_code ? `${l.tax_code}<br><span class="text-muted">${formatAmount(l.tax_amount)}</span>` : ""}
+            </td>
+          </tr>
+        `;
+      }).join("\n");
+
+      return `
+        <div class="qt-header-top">
+          <div class="logo-block">
+            <div class="logo-box">
+              LOGO
+            </div>
+            <div class="org-block">
+              <div class="org-name">${safe(q.organization.name)}</div>
+              <div class="org-sub">${safe(q.organization.address)}</div>
+              <div class="org-sub">${safe(q.organization.tax_id)}</div>
+            </div>
+          </div>
+          <div class="qt-title-block">
+            <div class="qt-title">QUOTATION</div>
+            <div class="qt-subtitle">Non-posting Customer Quote</div>
+          </div>
+        </div>
+
+        <div class="qt-meta-row">
+          <div class="qt-customer-block">
+            <div class="addr-title">Quote To</div>
+            <div class="addr-name">${safe(q.customer_display_name)}</div>
+            <div class="addr-line">${safe(q.billing_address)}</div>
+            <div class="addr-line">
+              ${safe(q.contact_person)} &nbsp; | &nbsp;
+              ${safe(q.contact_phone)} &nbsp; | &nbsp;
+              ${safe(q.contact_email)}
+            </div>
+          </div>
+          <div class="qt-meta-card">
+            <div class="meta-grid">
+              <div>
+                <div class="meta-label">Quote No.</div>
+                <div class="meta-value">${safe(q.quotation_number)}</div>
+              </div>
+              <div>
+                <div class="meta-label">Quote Date</div>
+                <div class="meta-value">${formatDate(q.quotation_date)}</div>
+              </div>
+              <div>
+                <div class="meta-label">Valid Until</div>
+                <div class="meta-value">${formatDate(q.valid_until)}</div>
+              </div>
+              <div>
+                <div class="meta-label">Payment Term</div>
+                <div class="meta-value">${safe(q.payment_term_name) || "N/A"}</div>
+              </div>
+              <div>
+                <div class="meta-label">Due Date</div>
+                <div class="meta-value">${formatDate(q.due_date)}</div>
+              </div>
+              <div>
+                <div class="meta-label">Currency</div>
+                <div class="meta-value">${safe(q.currency_code)} @ ${formatAmount(q.exchange_rate)}</div>
+              </div>
+            </div>
+            <div class="${statusClass}">
+              <span class="status-dot"></span>
+              ${titleCase(status)}
+            </div>
+            <div class="qt-notice">
+              Linked SO: <strong>${safe(q.linked_sales_order_number) || "Not converted"}</strong>
+              ${q.linked_sales_invoice_number ? `&nbsp; | &nbsp; Invoice: <strong>${q.linked_sales_invoice_number}</strong>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="terms-block">
+          <div>
+            <span class="block-title">Terms</span>
+            <span class="block-text">${safe(q.terms) || "Standard terms apply."}</span>
+          </div>
+        </div>
+
+        <div class="notes-block">
+          <div>
+            <span class="block-title">Notes</span>
+            <span class="block-text">${safe(q.notes) || "No additional notes."}</span>
+          </div>
+          <div class="ref-chip mono">
+            Ref: ${safe(q.reference_number) || "N/A"}
+          </div>
+        </div>
+
+        <div class="lines-wrapper">
+          <table class="qt-lines">
+            <thead>
+              <tr>
+                <th class="text-center" style="width:40px;">#</th>
+                <th style="width:120px;">Item Code</th>
+                <th>Description &amp; Dimensions</th>
+                <th class="text-right" style="width:80px;">Qty</th>
+                <th class="text-right" style="width:95px;">Unit Price</th>
+                <th class="text-right col-discount" style="width:95px;">Discount</th>
+                <th class="text-right" style="width:95px;">Line Total</th>
+                <th class="text-center col-tax" style="width:100px;">Tax</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${linesHtml}
+              <tr class="row-total">
+                <td colspan="6" class="text-right">Subtotal</td>
+                <td class="text-right">${formatAmount(q.subtotal)}</td>
+                <td class="col-tax"></td>
+              </tr>
+              <tr class="row-total">
+                <td colspan="6" class="text-right">Tax Total</td>
+                <td class="text-right">${formatAmount(q.tax_total)}</td>
+                <td class="col-tax"></td>
+              </tr>
+              <tr class="row-total">
+                <td colspan="6" class="text-right"><strong>Grand Total</strong></td>
+                <td class="text-right"><strong>${formatAmount(q.total)}</strong></td>
+                <td class="col-tax"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="footer-layout">
+          <div class="totals-card">
+            <div class="totals-row">
+              <span class="totals-label">Subtotal</span>
+              <span class="totals-amount mono">${formatAmount(q.subtotal)}</span>
+            </div>
+            <div class="totals-row">
+              <span class="totals-label">Tax Total</span>
+              <span class="totals-amount mono">${formatAmount(q.tax_total)}</span>
+            </div>
+            <div class="totals-row">
+              <span class="totals-label"><strong>Grand Total</strong></span>
+              <span class="totals-amount mono"><strong>${formatAmount(q.total)}</strong></span>
+            </div>
+            <div class="amount-words">
+              <strong>In Words:</strong>
+              <span>Nepali Rupees Two Lakh Thirty Seven Thousand Three Hundred Only</span>
+            </div>
+            <div class="qt-notice" style="margin-top:0.25rem;">
+              This quotation is valid until <strong>${formatDate(q.valid_until)}</strong>, subject to stock availability.
+            </div>
+          </div>
+
+          <div class="audit-box">
+            <div class="audit-title">Audit trail</div>
+            <div class="audit-grid">
+              <div>
+                <div class="audit-label">Created By</div>
+                <div class="audit-value">${safe(q.created_by)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Created At</div>
+                <div class="audit-value">${formatDateTime(q.created_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Sent At</div>
+                <div class="audit-value">${formatDateTime(q.sent_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Accepted At</div>
+                <div class="audit-value">${formatDateTime(q.accepted_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Converted At</div>
+                <div class="audit-value">${formatDateTime(q.converted_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Printed By</div>
+                <div class="audit-value">${safe(q.printed_by)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Printed At</div>
+                <div class="audit-value">${formatDateTime(q.printed_at)}</div>
+              </div>
+            </div>
+
+            <div class="signature-row">
+              <div class="sig-slot">
+                <div class="sig-line"></div>
+                <div class="sig-label">Prepared by</div>
+              </div>
+              <div class="sig-slot">
+                <div class="sig-line"></div>
+                <div class="sig-label">Approved by</div>
+              </div>
+              <div class="sig-slot">
+                <div class="sig-line"></div>
+                <div class="sig-label">Customer acceptance</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* TRADITIONAL layout renderer */
+    function renderQuotationTraditional(data) {
+      const q = data.quotation;
+      const lines = data.lines || [];
+      const safe = (v) => (v === null || v === undefined ? "" : v);
+
+      const linesHtml = lines.map((l) => `
+        <tr>
+          <td class="text-center">${l.line_number}</td>
+          <td class="mono">${safe(l.product_code)}</td>
+          <td>
+            <div>${safe(l.description)}</div>
+            <div class="dim-section">
+              ${l.cost_center ? `<span class="dim-pill">CC: ${l.cost_center}</span>` : ""}
+              ${l.department ? `<span class="dim-pill">Dept: ${l.department}</span>` : ""}
+              ${l.project ? `<span class="dim-pill">Proj: ${l.project}</span>` : ""}
+            </div>
+          </td>
+          <td class="text-right">${formatAmount(l.quantity)}</td>
+          <td class="text-right">${formatAmount(l.unit_price)}</td>
+          <td class="text-right col-discount">${formatAmount(l.discount_amount)}</td>
+          <td class="text-right">${formatAmount(l.line_total)}</td>
+          <td class="text-center col-tax">
+            ${l.tax_code ? `${l.tax_code}<br><span class="text-muted">${formatAmount(l.tax_amount)}</span>` : ""}
+          </td>
+        </tr>
+      `).join("\n");
+
+      return `
+        <div class="trad-header-frame">
+          <div class="trad-org-block">
+            <div class="trad-logo-box">
+              LOGO
+            </div>
+            <div class="trad-org-text">
+              <div class="trad-org-name">${safe(q.organization.name)}</div>
+              <div class="trad-org-sub">${safe(q.organization.address)}</div>
+              <div class="trad-org-sub">${safe(q.organization.tax_id)}</div>
+            </div>
+          </div>
+          <div class="trad-title-block">
+            <div class="trad-main-title">QUOTATION</div>
+            <div class="trad-subtitle">Customer Offer Sheet</div>
+          </div>
+        </div>
+
+        <div class="trad-meta-row">
+          <div class="trad-meta-left">
+            <div>${safe(q.organization.phone)} &nbsp; | &nbsp; ${safe(q.organization.email)}</div>
+            <div>${safe(q.organization.website)}</div>
+          </div>
+          <div class="trad-meta-right-card">
+            <div class="trad-meta-grid">
+              <div>
+                <div class="trad-meta-label">Quote No.</div>
+                <div class="trad-meta-value mono">${safe(q.quotation_number)}</div>
+              </div>
+              <div>
+                <div class="trad-meta-label">Date</div>
+                <div class="trad-meta-value">${formatDate(q.quotation_date)}</div>
+              </div>
+              <div>
+                <div class="trad-meta-label">Valid Until</div>
+                <div class="trad-meta-value">${formatDate(q.valid_until)}</div>
+              </div>
+              <div>
+                <div class="trad-meta-label">Payment Term</div>
+                <div class="trad-meta-value">${safe(q.payment_term_name) || "N/A"}</div>
+              </div>
+              <div>
+                <div class="trad-meta-label">Customer Code</div>
+                <div class="trad-meta-value mono">${safe(q.customer_code)}</div>
+              </div>
+              <div>
+                <div class="trad-meta-label">Currency</div>
+                <div class="trad-meta-value">${safe(q.currency_code)} @ ${formatAmount(q.exchange_rate)}</div>
+              </div>
+            </div>
+            <div class="trad-status-badge">
+              <span class="trad-status-dot"></span>
+              ${titleCase(q.status || "draft")}
+            </div>
+          </div>
+        </div>
+
+        <div class="trad-address-row">
+          <div class="trad-address-box">
+            <div class="trad-address-title">Quote To</div>
+            <div><strong>${safe(q.customer_display_name)}</strong></div>
+            <div>${safe(q.billing_address)}</div>
+            <div>${safe(q.contact_person)} &nbsp; | &nbsp; ${safe(q.contact_phone)}</div>
+          </div>
+        </div>
+
+        <div class="trad-notes-strip notes-block">
+          <div>
+            <span class="trad-notes-label">Notes</span>
+            <span>${safe(q.notes) || "No additional notes."}</span>
+          </div>
+          <div class="trad-ref-box mono">
+            Ref: ${safe(q.reference_number) || "N/A"}
+          </div>
+        </div>
+
+        <div class="trad-lines-wrapper">
+          <table class="trad-lines">
+            <thead>
+              <tr>
+                <th class="text-center" style="width:40px;">#</th>
+                <th style="width:110px;">Item Code</th>
+                <th>Description / Dimensions</th>
+                <th class="text-right" style="width:80px;">Qty</th>
+                <th class="text-right" style="width:90px;">Unit Price</th>
+                <th class="text-right col-discount" style="width:90px;">Discount</th>
+                <th class="text-right" style="width:95px;">Line Total</th>
+                <th class="text-center col-tax" style="width:90px;">Tax</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${linesHtml}
+              <tr class="row-total">
+                <td colspan="6" class="text-right">Subtotal</td>
+                <td class="text-right mono">${formatAmount(q.subtotal)}</td>
+                <td class="col-tax"></td>
+              </tr>
+              <tr class="row-total">
+                <td colspan="6" class="text-right">Tax Total</td>
+                <td class="text-right mono">${formatAmount(q.tax_total)}</td>
+                <td class="col-tax"></td>
+              </tr>
+              <tr class="row-total">
+                <td colspan="6" class="text-right"><strong>Grand Total</strong></td>
+                <td class="text-right mono"><strong>${formatAmount(q.total)}</strong></td>
+                <td class="col-tax"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="trad-footer-layout">
+          <div class="trad-totals-box">
+            <div class="trad-totals-row">
+              <span>Subtotal</span>
+              <span class="mono">${formatAmount(q.subtotal)}</span>
+            </div>
+            <div class="trad-totals-row">
+              <span>Tax Total</span>
+              <span class="mono">${formatAmount(q.tax_total)}</span>
+            </div>
+            <div class="trad-totals-row">
+              <strong>Grand Total</strong>
+              <strong class="mono">${formatAmount(q.total)}</strong>
+            </div>
+            <div class="trad-amount-words">
+              <strong>In Words:</strong>
+              <span>Nepali Rupees Two Lakh Thirty Seven Thousand Three Hundred Only</span>
+            </div>
+          </div>
+          <div class="trad-audit-box audit-box">
+            <div class="trad-audit-title">Audit trail</div>
+            <div class="trad-audit-grid">
+              <div>
+                <div class="audit-label">Created By</div>
+                <div class="audit-value">${safe(q.created_by)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Created At</div>
+                <div class="audit-value">${formatDateTime(q.created_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Sent At</div>
+                <div class="audit-value">${formatDateTime(q.sent_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Accepted At</div>
+                <div class="audit-value">${formatDateTime(q.accepted_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Converted At</div>
+                <div class="audit-value">${formatDateTime(q.converted_at)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Printed By</div>
+                <div class="audit-value">${safe(q.printed_by)}</div>
+              </div>
+              <div>
+                <div class="audit-label">Printed At</div>
+                <div class="audit-value">${formatDateTime(q.printed_at)}</div>
+              </div>
+            </div>
+
+            <div class="trad-signatures-row signature-row">
+              <div class="trad-sig-slot sig-slot">
+                <div class="trad-sig-line sig-line"></div>
+                <div class="trad-sig-label sig-label">Prepared by</div>
+              </div>
+              <div class="trad-sig-slot sig-slot">
+                <div class="trad-sig-line sig-line"></div>
+                <div class="trad-sig-label sig-label">Approved by</div>
+              </div>
+              <div class="trad-sig-slot sig-slot">
+                <div class="trad-sig-line sig-line"></div>
+                <div class="trad-sig-label sig-label">Customer acceptance</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function applyVisibilityOptions() {
+      const showDiscount = document.getElementById("toggleDiscount").checked;
+      const showTax = document.getElementById("toggleTax").checked;
+      const showDims = document.getElementById("toggleDimensions").checked;
+      const showTerms = document.getElementById("toggleTerms").checked;
+      const showNotes = document.getElementById("toggleNotes").checked;
+      const showAudit = document.getElementById("toggleAudit").checked;
+      const showSignatures = document.getElementById("toggleSignatures").checked;
+
+      document.querySelectorAll(".col-discount").forEach((el) => {
+        el.style.display = showDiscount ? "" : "none";
+      });
+
+      document.querySelectorAll(".col-tax").forEach((el) => {
+        el.style.display = showTax ? "" : "none";
+      });
+
+      document.querySelectorAll(".dim-section").forEach((el) => {
+        el.style.display = showDims ? "" : "none";
+      });
+
+      document.querySelectorAll(".terms-block").forEach((el) => {
+        el.style.display = showTerms ? "flex" : "none";
+      });
+
+      document.querySelectorAll(".notes-block").forEach((el) => {
+        el.style.display = showNotes ? "flex" : "none";
+      });
+
+      document.querySelectorAll(".audit-box").forEach((el) => {
+        el.style.display = showAudit ? "block" : "none";
+      });
+
+      document.querySelectorAll(".signature-row").forEach((el) => {
+        el.style.display = showSignatures ? "grid" : "none";
+      });
+    }
+
+    function renderTemplate() {
+      const raw = document.getElementById("demo-quotation-json").textContent;
+      const data = JSON.parse(raw);
+      const surface = document.getElementById("quotationPrintSurface");
+      const layout = document.getElementById("templateSelector").value;
+
+      if (layout === "traditional") {
+        surface.innerHTML = renderQuotationTraditional(data);
+      } else {
+        surface.innerHTML = renderQuotationStandard(data);
+      }
+
+      applyVisibilityOptions();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      document
+        .getElementById("templateSelector")
+        .addEventListener("change", renderTemplate);
+
+      [
+        "toggleDiscount",
+        "toggleTax",
+        "toggleDimensions",
+        "toggleTerms",
+        "toggleNotes",
+        "toggleAudit",
+        "toggleSignatures"
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("change", applyVisibilityOptions);
+      });
+
+      renderTemplate();
+    });
+  </script>
+</body>
+</html>

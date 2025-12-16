@@ -1,0 +1,320 @@
+<form method="POST" id="controlPanelForm">
+  {% csrf_token %}
+  
+  <style>
+    /* Modal-specific compact styles */
+    .modal-form-group {
+      margin-bottom: 0.75rem;
+    }
+
+    .modal-form-group label {
+      display: block;
+      color: #4a5568;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+    }
+
+    .modal-form-group input[type="text"],
+    .modal-form-group textarea,
+    .modal-form-group select {
+      width: 100%;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      font-size: 0.8rem;
+      transition: all 0.12s;
+      font-family: inherit;
+    }
+
+    .modal-form-group input[type="text"]:focus,
+    .modal-form-group textarea:focus,
+    .modal-form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.08);
+    }
+
+    .modal-form-group textarea {
+      resize: vertical;
+      min-height: 50px;
+    }
+
+    .section-header {
+      font-size: 0.9rem;
+      color: #2d3748;
+      margin: 1rem 0 0.6rem 0;
+      font-weight: 700;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .toggle-grid-modal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .toggle-item-modal {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem;
+      border-radius: 5px;
+      transition: background 0.12s;
+    }
+
+    .toggle-item-modal:hover {
+      background: #f7fafc;
+    }
+
+    .toggle-switch-modal {
+      position: relative;
+      width: 32px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch-modal input[type="checkbox"] {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider-modal {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #cbd5e0;
+      transition: 0.2s;
+      border-radius: 16px;
+    }
+
+    .toggle-slider-modal:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 2px;
+      bottom: 2px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 0 2px rgba(0,0,0,0.1);
+    }
+
+    .toggle-switch-modal input:checked + .toggle-slider-modal {
+      background-color: #667eea;
+    }
+
+    .toggle-switch-modal input:checked + .toggle-slider-modal:before {
+      transform: translateX(16px);
+    }
+
+    .toggle-label-modal {
+      color: #4a5568;
+      font-size: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+      line-height: 1.2;
+    }
+
+    .modal-button-group {
+      display: flex;
+      gap: 0.6rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+    }
+
+    .modal-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .modal-btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 1px 3px rgba(102, 126, 234, 0.2);
+    }
+
+    .modal-btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(102, 126, 234, 0.25);
+    }
+
+    .modal-btn-secondary {
+      background: #f7fafc;
+      color: #667eea;
+      border: 1px solid #e2e8f0;
+    }
+
+    .modal-btn-secondary:hover {
+      background: #edf2f7;
+      border-color: #cbd5e0;
+    }
+  </style>
+
+  <!-- Basic Settings -->
+  <div class="section-header">📝 Basic Settings</div>
+  
+  <div class="modal-form-group">
+    <label for="invoice_title">Invoice Title</label>
+    <input type="text" id="invoice_title" name="invoice_title" value="{{ config.invoice_title }}" placeholder="SALES INVOICE">
+  </div>
+
+  <div class="modal-form-group">
+    <label for="invoice_subtitle">Invoice Subtitle</label>
+    <input type="text" id="invoice_subtitle" name="invoice_subtitle" value="{{ config.invoice_subtitle }}" placeholder="Tax Invoice">
+  </div>
+
+  <div class="modal-form-group">
+    <label for="default_layout">Default Layout</label>
+    <select id="default_layout" name="default_layout">
+      <option value="modern" {% if config.default_layout == 'modern' %}selected{% endif %}>Modern A4</option>
+      <option value="traditional" {% if config.default_layout == 'traditional' %}selected{% endif %}>Traditional Voucher</option>
+    </select>
+  </div>
+
+  <!-- Field Visibility -->
+  <div class="section-header">👁️ Field Visibility</div>
+
+  <div class="toggle-grid-modal">
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_customer_code" {% if config.show_customer_code %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Customer Code</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_billing_address" {% if config.show_billing_address %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Billing Addr.</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_payment_term" {% if config.show_payment_term %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Payment Term</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_currency" {% if config.show_currency %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Currency</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_contact_person" {% if config.show_contact_person %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Contact Person</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_due_date" {% if config.show_due_date %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Due Date</span>
+    </div>
+  </div>
+
+  <!-- Table Columns -->
+  <div class="section-header">📊 Table Columns</div>
+
+  <div class="toggle-grid-modal">
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_product_code" {% if config.show_product_code %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Product Code</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_discount_column" {% if config.show_discount_column %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Discount</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_tax_column" {% if config.show_tax_column %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Tax</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_warehouse" {% if config.show_warehouse %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Warehouse</span>
+    </div>
+  </div>
+
+  <!-- Sections -->
+  <div class="section-header">📑 Major Sections</div>
+
+  <div class="toggle-grid-modal">
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_notes_section" {% if config.show_notes_section %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">Notes</span>
+    </div>
+
+    <div class="toggle-item-modal">
+      <label class="toggle-switch-modal">
+        <input type="checkbox" name="show_ird_section" {% if config.show_ird_section %}checked{% endif %}>
+        <span class="toggle-slider-modal"></span>
+      </label>
+      <span class="toggle-label-modal">IRD Section</span>
+    </div>
+  </div>
+
+  <!-- Footer Note -->
+  <div class="section-header">📝 Footer Note</div>
+
+  <div class="modal-form-group">
+    <label for="footer_note">Footer Text</label>
+    <textarea id="footer_note" name="footer_note" placeholder="Enter footer text...">{{ config.footer_note }}</textarea>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="modal-button-group">
+    <button type="button" class="modal-btn modal-btn-secondary" onclick="document.getElementById('sidebarOverlay').click();">
+      ← Close
+    </button>
+    <button type="submit" class="modal-btn modal-btn-primary">
+      💾 Save
+    </button>
+  </div>
+</form>
